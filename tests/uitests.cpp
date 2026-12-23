@@ -1,5 +1,6 @@
 // Drives the real widgets. Set PP_SHOTS=<folder> to also save screenshots of every view.
 #include "ui/ganttchart.h"
+#include "ui/excelexport.h"
 #include "ui/mainwindow.h"
 #include "ui/resourceview.h"
 #include "ui/tasktable.h"
@@ -151,6 +152,30 @@ private slots:
         name("Child 2");
         QCOMPARE(project().tasks[2].parent, one);
         QCOMPARE(calc(2).wbs, QString("1.2"));
+    }
+
+    void excelExport()
+    {
+        QVERIFY(w->openFile(QStringLiteral(PP_EXAMPLE)));
+        w->document()->edit("x", [](Project &p) {
+            p.tasks[1].name = "=1+1 <&\"'\x01 \u00e8 \u20ac";
+            p.tasks[1].notes = "two\nlines";
+            setBaseline(p, computeSchedule(p));
+        });
+        const xlsx::Workbook b = excelWorkbook(project(), w->document()->schedule());
+        QCOMPARE(b.sheets.size(), 4);
+        QCOMPARE(b.sheets[0].rows.size(), project().tasks.size() + 1);
+        QCOMPARE(b.sheets[0].rows[2][6].value, QVariant(QDate(2026, 1, 12))); // real dates and numbers, not text
+        QCOMPARE(b.sheets[0].rows[2][17].value.toDouble(), 24.0);
+        const QByteArray data = b.toBytes();
+        QVERIFY(data.startsWith("PK\x03\x04"));
+        if (qEnvironmentVariableIsSet("PP_SHOTS")) {
+            QFile f(qEnvironmentVariable("PP_SHOTS") + "/test.xlsx");
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(data);
+        }
+        Project empty = Project::createNew();
+        QVERIFY(!excelWorkbook(empty, computeSchedule(empty)).toBytes().isEmpty());
     }
 
     void baselineDialog()

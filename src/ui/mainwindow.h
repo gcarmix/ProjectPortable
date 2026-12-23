@@ -69,6 +69,8 @@ private:
     void addRecent(const QString &path);
     void fillRecent();
     void exportCsv();
+    void exportExcel();
+    QString exportName(const QString &suffix) const;
     void exportPdf();
 
     TaskTable *currentTable() const;

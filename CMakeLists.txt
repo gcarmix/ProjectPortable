@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ProjectPortable VERSION 1.1.0 LANGUAGES CXX)
+project(ProjectPortable VERSION 1.2.0 LANGUAGES CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -23,6 +23,7 @@ qt_add_library(ppcore STATIC
     src/core/worktime.cpp src/core/worktime.h
     src/core/model.cpp src/core/model.h
     src/core/scheduler.cpp src/core/scheduler.h
+    src/core/xlsx.cpp src/core/xlsx.h
     src/core/merge.cpp src/core/merge.h
     src/core/filestore.cpp src/core/filestore.h
     src/core/document.cpp src/core/document.h)
@@ -38,6 +39,7 @@ qt_add_library(ppui STATIC
     src/ui/resourceview.cpp src/ui/resourceview.h
     src/ui/dialogs.cpp src/ui/dialogs.h
     src/ui/mainwindow.cpp src/ui/mainwindow.h
+    src/ui/excelexport.cpp src/ui/excelexport.h
     src/ui/theme.cpp src/ui/theme.h)
 target_compile_definitions(ppui PUBLIC PP_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ppui PUBLIC ppcore Qt6::Gui Qt6::Widgets)

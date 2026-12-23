@@ -39,6 +39,7 @@ Preferences are kept in `ProjectPortable.ini` next to the program when that fold
 - **Work** – planned against effective time and hours. **Cost** – planned, effective and forecast cost, budget and earned value.
 
 Durations are typed as `3d`, `4h`, `2w`, `30m`; `0` makes a milestone. Predecessors: `3`, `5SS`, `7FS+2d`. Resources: `Anna; Bob[50%]`.
+Export (*File* or *Project*): Excel workbook with tasks, resources, work log and project figures; Gantt chart as PDF; the current table as CSV.
 Date format: *View → Date format* (dd/mm/yyyy unless changed). It is a personal preference; project files are not affected.
 Holidays and days off: *Project → Working time*; days off of one person: *Resource details → Days off*.
 

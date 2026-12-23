@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "ganttchart.h"
+#include "excelexport.h"
 #include "resourceview.h"
 #include "tasktable.h"
 #include "wbsview.h"
@@ -247,6 +248,7 @@ void MainWindow::createActions()
     action("save", "save", tr("Save"), tr("Save and merge with the changes of other users"), K::Save, [this] { save(); });
     action("saveas", "save", tr("Save as…"), {}, K("Ctrl+Shift+S"), [this] { saveAs(); });
     action("pdf", "export", tr("Export Gantt to PDF…"), {}, K("Ctrl+P"), [this] { exportPdf(); });
+    action("excel", "excel", tr("Export to Excel…"), tr("Export tasks, resources, work log and project figures to an Excel workbook"), K("Ctrl+E"), [this] { exportExcel(); });
     action("csv", "export", tr("Export table to CSV…"), {}, {}, [this] { exportCsv(); });
     action("quit", "", tr("Exit"), {}, K::Quit, [this] { close(); });
     action("undo", "undo", tr("Undo"), {}, K::Undo, [this] { m_doc.undo(); });
@@ -470,7 +472,7 @@ QWidget *MainWindow::createRibbon()
                       {tr("Schedule"), {".manual", ".auto"}},
                       {tr("Properties"), {"info", "assign"}}});
     page(tr("Resource"), {{tr("Resources"), {"resadd", "resinfo", "resdel"}}, {tr("Assignments"), {"assign", "worklog"}}});
-    page(tr("Project"), {{tr("Properties"), {"project", "calendar"}}, {tr("Baseline"), {"baseline", "nobaseline"}}, {tr("Shared file"), {"save", "autosave"}}, {tr("Export"), {"pdf", "csv"}}});
+    page(tr("Project"), {{tr("Properties"), {"project", "calendar"}}, {tr("Baseline"), {"baseline", "nobaseline"}}, {tr("Shared file"), {"save", "autosave"}}, {tr("Export"), {"excel", "pdf", "csv"}}});
     page(tr("View"), {{tr("Views"), {"v0", "v1", "v2", "v3", "v4"}}, {tr("Zoom"), {".zoomin", ".zoomout", ".fit", "today"}}, {tr("Gantt chart"), {".ocrit", ".obase", ".olinks", ".onames"}}, {tr("Options"), {"dateformat"}}, {tr("Help"), {"about"}}});
 
     auto *file = new QToolButton;
@@ -487,6 +489,7 @@ QWidget *MainWindow::createRibbon()
     menu->addAction(a("save"));
     menu->addAction(a("saveas"));
     menu->addSeparator();
+    menu->addAction(a("excel"));
     menu->addAction(a("pdf"));
     menu->addAction(a("csv"));
     menu->addSeparator();
@@ -723,16 +726,38 @@ void MainWindow::fillRecent()
 
 void MainWindow::exportPdf()
 {
-    const QString f = QFileDialog::getSaveFileName(this, tr("Export Gantt chart"), QDir(m_settings->value("folder").toString()).filePath(m_doc.project().name + ".pdf"), tr("PDF files (*.pdf)"));
+    const QString f = QFileDialog::getSaveFileName(this, tr("Export Gantt chart"), exportName("pdf"), tr("PDF files (*.pdf)"));
     if (f.isEmpty()) return;
     if (m_chart->exportPdf(f)) statusBar()->showMessage(tr("Exported to %1").arg(f), 6000);
     else showError(tr("Cannot write %1").arg(f));
 }
 
+// Proposes the name of the project file, or of the project when it was not saved yet.
+QString MainWindow::exportName(const QString &suffix) const
+{
+    QString n = m_doc.path().isEmpty() ? m_doc.project().name : QFileInfo(m_doc.path()).completeBaseName();
+    for (const QChar c : QStringLiteral("/\\:*?\"<>|")) n.replace(c, '_');
+    return QDir(m_settings->value("folder").toString()).filePath(n + '.' + suffix);
+}
+
+void MainWindow::exportExcel()
+{
+    QString f = QFileDialog::getSaveFileName(this, tr("Export to Excel"), exportName("xlsx"), tr("Excel workbooks (*.xlsx)"));
+    if (f.isEmpty()) return;
+    if (QFileInfo(f).suffix().compare("xlsx", Qt::CaseInsensitive)) {
+        f += ".xlsx";
+        if (QFileInfo::exists(f) && QMessageBox::question(this, tr("Export to Excel"), tr("%1 already exists. Replace it?").arg(QFileInfo(f).fileName())) != QMessageBox::Yes) return;
+    }
+    const QByteArray data = excelWorkbook(m_doc.project(), m_doc.schedule()).toBytes();
+    QSaveFile file(f);
+    if (file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit()) statusBar()->showMessage(tr("Exported to %1").arg(f), 6000);
+    else showError(tr("Cannot write %1: %2\n\nIf the file is open in Excel, close it there first.").arg(f, file.errorString()));
+}
+
 void MainWindow::exportCsv()
 {
     TaskTable *t = currentTable() ? currentTable() : m_ganttTable;
-    const QString f = QFileDialog::getSaveFileName(this, tr("Export table"), QDir(m_settings->value("folder").toString()).filePath(m_doc.project().name + ".csv"), tr("CSV files (*.csv)"));
+    const QString f = QFileDialog::getSaveFileName(this, tr("Export table"), exportName("csv"), tr("CSV files (*.csv)"));
     if (f.isEmpty()) return;
     QVector<int> cols;
     for (int v = 0; v < t->header()->count(); ++v) {
