@@ -1,0 +1,600 @@
+{
+    "format": "ProjectPortable",
+    "formatVersion": 1,
+    "revision": 1,
+    "savedBy": "example",
+    "savedAt": "2026-01-28T08:00:00Z",
+    "project": {
+        "name": "New office",
+        "manager": "Anna Rossi",
+        "start": "2026-01-12",
+        "statusDate": "2026-01-29",
+        "currency": "€",
+        "calendar": "cal-std",
+        "budget": 60000,
+        "minutesPerDay": 480,
+        "daysPerWeek": 5,
+        "daysPerMonth": 20
+    },
+    "calendars": [
+        {
+            "id": "cal-std",
+            "name": "Standard",
+            "week": [
+                [
+                    "08:00-12:00",
+                    "13:00-17:00"
+                ],
+                [
+                    "08:00-12:00",
+                    "13:00-17:00"
+                ],
+                [
+                    "08:00-12:00",
+                    "13:00-17:00"
+                ],
+                [
+                    "08:00-12:00",
+                    "13:00-17:00"
+                ],
+                [
+                    "08:00-12:00",
+                    "13:00-17:00"
+                ],
+                [],
+                []
+            ],
+            "exceptions": [
+                {
+                    "id": "h1",
+                    "name": "New Year",
+                    "from": "2026-01-01",
+                    "to": "2026-01-01",
+                    "working": false,
+                    "yearly": true
+                },
+                {
+                    "id": "h2",
+                    "name": "Company day",
+                    "from": "2026-02-09",
+                    "to": "2026-02-09",
+                    "working": false,
+                    "yearly": false
+                },
+                {
+                    "id": "h3",
+                    "name": "Christmas",
+                    "from": "2025-12-25",
+                    "to": "2025-12-26",
+                    "working": false,
+                    "yearly": true
+                }
+            ]
+        }
+    ],
+    "resources": [
+        {
+            "id": "r-anna",
+            "name": "Anna Rossi",
+            "type": "work",
+            "maxUnits": 1,
+            "rate": 65,
+            "costPerUse": 0,
+            "initials": "A",
+            "group": "Management"
+        },
+        {
+            "id": "r-bob",
+            "name": "Bob Meyer",
+            "type": "work",
+            "maxUnits": 1,
+            "rate": 48,
+            "costPerUse": 0,
+            "initials": "B",
+            "group": "Technical",
+            "daysOff": [
+                {
+                    "id": "o1",
+                    "name": "Vacation",
+                    "from": "2026-02-16",
+                    "to": "2026-02-20",
+                    "working": false,
+                    "yearly": false
+                }
+            ]
+        },
+        {
+            "id": "r-clara",
+            "name": "Clara Diaz",
+            "type": "work",
+            "maxUnits": 1,
+            "rate": 52,
+            "costPerUse": 0,
+            "initials": "C",
+            "group": "Technical"
+        },
+        {
+            "id": "r-crew",
+            "name": "Building crew",
+            "type": "work",
+            "maxUnits": 3,
+            "rate": 38,
+            "costPerUse": 0,
+            "initials": "B",
+            "group": "External"
+        },
+        {
+            "id": "r-paint",
+            "name": "Paint (litres)",
+            "type": "material",
+            "maxUnits": 1,
+            "rate": 9.5,
+            "costPerUse": 0,
+            "initials": "P",
+            "group": ""
+        },
+        {
+            "id": "r-travel",
+            "name": "Travel",
+            "type": "cost",
+            "maxUnits": 1,
+            "rate": 0,
+            "costPerUse": 0,
+            "initials": "T",
+            "group": ""
+        }
+    ],
+    "tasks": [
+        {
+            "id": "p1",
+            "name": "Planning",
+            "duration": 480,
+            "percent": 0
+        },
+        {
+            "id": "t1",
+            "name": "Collect requirements",
+            "duration": 1440,
+            "percent": 100,
+            "parent": "p1",
+            "assignments": [
+                {
+                    "id": "r-anna",
+                    "units": 1
+                }
+            ],
+            "actualStart": "2026-01-12T08:00",
+            "actualFinish": "2026-01-14T17:00",
+            "workLog": [
+                {
+                    "id": "t1-0",
+                    "date": "2026-01-12",
+                    "minutes": 480,
+                    "resource": "r-anna"
+                },
+                {
+                    "id": "t1-1",
+                    "date": "2026-01-13",
+                    "minutes": 480,
+                    "resource": "r-anna"
+                },
+                {
+                    "id": "t1-2",
+                    "date": "2026-01-14",
+                    "minutes": 360,
+                    "resource": "r-anna"
+                }
+            ]
+        },
+        {
+            "id": "t2",
+            "name": "Choose the building",
+            "duration": 2400,
+            "percent": 100,
+            "parent": "p1",
+            "predecessors": [
+                {
+                    "id": "t1",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-anna",
+                    "units": 0.5
+                },
+                {
+                    "id": "r-travel",
+                    "units": 400
+                }
+            ],
+            "actualStart": "2026-01-15T08:00",
+            "actualFinish": "2026-01-22T17:00",
+            "workLog": [
+                {
+                    "id": "t2-0",
+                    "date": "2026-01-16",
+                    "minutes": 360,
+                    "resource": "r-anna"
+                },
+                {
+                    "id": "t2-1",
+                    "date": "2026-01-19",
+                    "minutes": 420,
+                    "resource": "r-anna"
+                },
+                {
+                    "id": "t2-2",
+                    "date": "2026-01-21",
+                    "minutes": 540,
+                    "resource": "r-anna"
+                },
+                {
+                    "id": "t2-3",
+                    "date": "2026-01-22",
+                    "minutes": 240,
+                    "resource": "r-anna"
+                }
+            ]
+        },
+        {
+            "id": "t3",
+            "name": "Floor plan and budget",
+            "duration": 1920,
+            "percent": 75,
+            "parent": "p1",
+            "predecessors": [
+                {
+                    "id": "t2",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-clara",
+                    "units": 1
+                },
+                {
+                    "id": "r-anna",
+                    "units": 0.5
+                }
+            ],
+            "actualStart": "2026-01-23T08:00",
+            "workLog": [
+                {
+                    "id": "t3-0",
+                    "date": "2026-01-23",
+                    "minutes": 480,
+                    "resource": "r-clara"
+                },
+                {
+                    "id": "t3-1",
+                    "date": "2026-01-26",
+                    "minutes": 540,
+                    "resource": "r-clara"
+                },
+                {
+                    "id": "t3-2",
+                    "date": "2026-01-27",
+                    "minutes": 540,
+                    "resource": "r-clara"
+                },
+                {
+                    "id": "t3-3",
+                    "date": "2026-01-27",
+                    "minutes": 300,
+                    "resource": "r-anna"
+                }
+            ]
+        },
+        {
+            "id": "m1",
+            "name": "Plan approved",
+            "duration": 0,
+            "percent": 0,
+            "parent": "p1",
+            "predecessors": [
+                {
+                    "id": "t3",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "deadline": "2026-01-30"
+        },
+        {
+            "id": "p2",
+            "name": "Building works",
+            "duration": 480,
+            "percent": 0
+        },
+        {
+            "id": "t4",
+            "name": "Electrical installation",
+            "duration": 2880,
+            "percent": 0,
+            "parent": "p2",
+            "predecessors": [
+                {
+                    "id": "m1",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-crew",
+                    "units": 2
+                }
+            ]
+        },
+        {
+            "id": "t5",
+            "name": "Network cabling",
+            "duration": 2400,
+            "percent": 0,
+            "parent": "p2",
+            "predecessors": [
+                {
+                    "id": "t4",
+                    "type": "SS",
+                    "lag": 960
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-bob",
+                    "units": 1
+                }
+            ]
+        },
+        {
+            "id": "t6",
+            "name": "Partition walls",
+            "duration": 2400,
+            "percent": 0,
+            "parent": "p2",
+            "predecessors": [
+                {
+                    "id": "t4",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-crew",
+                    "units": 3
+                }
+            ]
+        },
+        {
+            "id": "t7",
+            "name": "Painting",
+            "duration": 1440,
+            "percent": 0,
+            "parent": "p2",
+            "predecessors": [
+                {
+                    "id": "t6",
+                    "type": "FS",
+                    "lag": 480
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-crew",
+                    "units": 2
+                },
+                {
+                    "id": "r-paint",
+                    "units": 60
+                }
+            ]
+        },
+        {
+            "id": "t8",
+            "name": "Safety inspection",
+            "duration": 480,
+            "percent": 0,
+            "parent": "p2",
+            "predecessors": [
+                {
+                    "id": "t7",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-anna",
+                    "units": 1
+                }
+            ],
+            "fixedCost": 350
+        },
+        {
+            "id": "p3",
+            "name": "Equipment",
+            "duration": 480,
+            "percent": 0
+        },
+        {
+            "id": "t9",
+            "name": "Order furniture",
+            "duration": 960,
+            "percent": 0,
+            "parent": "p3",
+            "predecessors": [
+                {
+                    "id": "t3",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-anna",
+                    "units": 0.5
+                }
+            ],
+            "fixedCost": 14000
+        },
+        {
+            "id": "t10",
+            "name": "Order IT equipment",
+            "duration": 960,
+            "percent": 0,
+            "parent": "p3",
+            "predecessors": [
+                {
+                    "id": "t3",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-bob",
+                    "units": 1
+                }
+            ],
+            "fixedCost": 9200
+        },
+        {
+            "id": "t11",
+            "name": "Assemble furniture",
+            "duration": 1920,
+            "percent": 0,
+            "parent": "p3",
+            "predecessors": [
+                {
+                    "id": "t9",
+                    "type": "FS",
+                    "lag": 7200
+                },
+                {
+                    "id": "t7",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-crew",
+                    "units": 2
+                }
+            ]
+        },
+        {
+            "id": "t12",
+            "name": "Install servers and workstations",
+            "duration": 1920,
+            "percent": 0,
+            "parent": "p3",
+            "predecessors": [
+                {
+                    "id": "t10",
+                    "type": "FS",
+                    "lag": 5760
+                },
+                {
+                    "id": "t7",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-bob",
+                    "units": 1
+                },
+                {
+                    "id": "r-clara",
+                    "units": 1
+                }
+            ]
+        },
+        {
+            "id": "p4",
+            "name": "Move",
+            "duration": 480,
+            "percent": 0
+        },
+        {
+            "id": "t13",
+            "name": "Inform customers and suppliers",
+            "duration": 1440,
+            "percent": 0,
+            "parent": "p4",
+            "predecessors": [
+                {
+                    "id": "m1",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-clara",
+                    "units": 0.5
+                }
+            ]
+        },
+        {
+            "id": "t14",
+            "name": "Move and set up",
+            "duration": 960,
+            "percent": 0,
+            "parent": "p4",
+            "predecessors": [
+                {
+                    "id": "t11",
+                    "type": "FS",
+                    "lag": 0
+                },
+                {
+                    "id": "t12",
+                    "type": "FS",
+                    "lag": 0
+                },
+                {
+                    "id": "t8",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "assignments": [
+                {
+                    "id": "r-crew",
+                    "units": 3
+                },
+                {
+                    "id": "r-bob",
+                    "units": 1
+                },
+                {
+                    "id": "r-clara",
+                    "units": 1
+                }
+            ]
+        },
+        {
+            "id": "m2",
+            "name": "New office open",
+            "duration": 0,
+            "percent": 0,
+            "parent": "p4",
+            "predecessors": [
+                {
+                    "id": "t14",
+                    "type": "FS",
+                    "lag": 0
+                }
+            ],
+            "deadline": "2026-03-20"
+        }
+    ]
+}

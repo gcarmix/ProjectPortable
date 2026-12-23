@@ -1,0 +1,5 @@
+build*/
+dist/
+*.json.lock
+ProjectPortable.ini
+CMakeLists.txt.user
