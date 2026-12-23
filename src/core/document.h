@@ -21,6 +21,7 @@ public:
 
     void newProject();
     bool load(const QString &path, QString *error);
+    void adopt(Project p);                           // an imported project: open, unsaved and without a file
     bool save(QString *error);                       // merges with what others saved
     bool saveAs(const QString &path, QString *error);
 

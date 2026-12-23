@@ -41,6 +41,16 @@ void Document::newProject()
     reset(Project::createNew());
 }
 
+void Document::adopt(Project p)
+{
+    m_path.clear();
+    m_base = {};
+    m_info = {};
+    reset(std::move(p));
+    m_modified = true;
+    emit stateChanged();
+}
+
 bool Document::load(const QString &path, QString *error)
 {
     const store::ReadResult r = store::read(path);

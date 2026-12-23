@@ -6,7 +6,13 @@
 // Reading and writing of project files that several people may have open at the same time.
 // Writers take "<file>.lock", re-read the file, merge what others saved meanwhile and
 // replace the file atomically, so readers see either the old or the new document, never half of one.
+//
+// A project file (.prjp) is a JSON object whose first members are always "format" and "formatVersion", so the
+// kind of file can be told from its first bytes. Files of development versions before 1.0 (.json) have them further down.
 namespace pp::store {
+
+inline constexpr char kSuffix[] = "prjp";
+int headerVersion(const QByteArray &data); // format version in the header, or 0 without a header
 
 struct FileInfo {
     qint64 revision = 0;

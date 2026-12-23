@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "ganttchart.h"
+#include "core/mspdi.h"
 #include "excelexport.h"
 #include "resourceview.h"
 #include "tasktable.h"
@@ -7,10 +8,12 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -18,6 +21,8 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
+#include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSaveFile>
 #include <QSlider>
 #include <QSplitter>
@@ -248,6 +253,8 @@ void MainWindow::createActions()
     action("save", "save", tr("Save"), tr("Save and merge with the changes of other users"), K::Save, [this] { save(); });
     action("saveas", "save", tr("Save as…"), {}, K("Ctrl+Shift+S"), [this] { saveAs(); });
     action("pdf", "export", tr("Export Gantt to PDF…"), {}, K("Ctrl+P"), [this] { exportPdf(); });
+    action("msimport", "msimport", tr("Import from Microsoft Project…"), tr("Open a project saved by Microsoft Project in XML format"), {}, [this] { importMsProject(); });
+    action("msexport", "msexport", tr("Export to Microsoft Project…"), tr("Write an XML file that Microsoft Project can open"), {}, [this] { exportMsProject(); });
     action("excel", "excel", tr("Export to Excel…"), tr("Export tasks, resources, work log and project figures to an Excel workbook"), K("Ctrl+E"), [this] { exportExcel(); });
     action("csv", "export", tr("Export table to CSV…"), {}, {}, [this] { exportCsv(); });
     action("quit", "", tr("Exit"), {}, K::Quit, [this] { close(); });
@@ -365,8 +372,41 @@ void MainWindow::createActions()
     action("today", "today", tr("Go to today"), {}, {}, [this] { showView(GanttPage); m_chart->scrollToDate(m_doc.schedule().statusDate); });
     createDateFormatMenu();
     action("about", "app", tr("About"), {}, {}, [this] {
-        QMessageBox::about(this, tr("About ProjectPortable"), tr("<b>ProjectPortable %1</b><br>Portable project planning.<br><br>Built with Qt %2.").arg(PP_VERSION, qVersion()));
+        QMessageBox b(QMessageBox::NoIcon, tr("About ProjectPortable"),
+                      tr("<b>ProjectPortable %1</b><br>Portable project planning.<br><br>"
+                         "Copyright (C) 2026 Carmix.<br>"
+                         "Free software under the GNU Lesser General Public License version 3, without any warranty.<br><br>"
+                         "Uses Qt %2, copyright (C) The Qt Company Ltd. and other contributors, under the same license.").arg(PP_VERSION, qVersion()),
+                      QMessageBox::Close, this);
+        b.setIconPixmap(icon("app").pixmap(48));
+        const QAbstractButton *licenses = b.addButton(tr("Licenses…"), QMessageBox::ActionRole);
+        b.exec();
+        if (b.clickedButton() == licenses) showLicenses();
     });
+}
+
+void MainWindow::showLicenses()
+{
+    QDialog d(this);
+    d.setObjectName("licenses");
+    d.setWindowTitle(tr("Licenses"));
+    d.resize(780, 560);
+    auto *tabs = new QTabWidget(&d);
+    const std::pair<QString, const char *> pages[] = {
+        {tr("LGPL version 3"), "COPYING.LESSER"}, {tr("GPL version 3"), "COPYING"}, {tr("Third-party software"), "THIRD-PARTY-NOTICES.txt"}};
+    for (const auto &[title, name] : pages) {
+        auto *text = new QPlainTextEdit;
+        text->setReadOnly(true);
+        text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        if (QFile f(QStringLiteral(":/licenses/") + QLatin1String(name)); f.open(QIODevice::ReadOnly)) text->setPlainText(QString::fromUtf8(f.readAll()));
+        tabs->addTab(text, title);
+    }
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &d);
+    connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    auto *layout = new QVBoxLayout(&d);
+    layout->addWidget(tabs);
+    layout->addWidget(buttons);
+    d.exec();
 }
 
 void MainWindow::createDateFormatMenu()
@@ -472,7 +512,7 @@ QWidget *MainWindow::createRibbon()
                       {tr("Schedule"), {".manual", ".auto"}},
                       {tr("Properties"), {"info", "assign"}}});
     page(tr("Resource"), {{tr("Resources"), {"resadd", "resinfo", "resdel"}}, {tr("Assignments"), {"assign", "worklog"}}});
-    page(tr("Project"), {{tr("Properties"), {"project", "calendar"}}, {tr("Baseline"), {"baseline", "nobaseline"}}, {tr("Shared file"), {"save", "autosave"}}, {tr("Export"), {"excel", "pdf", "csv"}}});
+    page(tr("Project"), {{tr("Properties"), {"project", "calendar"}}, {tr("Baseline"), {"baseline", "nobaseline"}}, {tr("Shared file"), {"save", "autosave"}}, {tr("Microsoft Project"), {".msimport", ".msexport"}}, {tr("Export"), {"excel", "pdf", "csv"}}});
     page(tr("View"), {{tr("Views"), {"v0", "v1", "v2", "v3", "v4"}}, {tr("Zoom"), {".zoomin", ".zoomout", ".fit", "today"}}, {tr("Gantt chart"), {".ocrit", ".obase", ".olinks", ".onames"}}, {tr("Options"), {"dateformat"}}, {tr("Help"), {"about"}}});
 
     auto *file = new QToolButton;
@@ -489,6 +529,8 @@ QWidget *MainWindow::createRibbon()
     menu->addAction(a("save"));
     menu->addAction(a("saveas"));
     menu->addSeparator();
+    menu->addAction(a("msimport"));
+    menu->addAction(a("msexport"));
     menu->addAction(a("excel"));
     menu->addAction(a("pdf"));
     menu->addAction(a("csv"));
@@ -634,7 +676,7 @@ bool MainWindow::isEditing() const
 
 // ---------------------------------------------------------------- files
 
-static const char *kFilter = QT_TRANSLATE_NOOP("pp::ui::MainWindow", "ProjectPortable files (*.json);;All files (*)");
+static const char *kFilter = QT_TRANSLATE_NOOP("pp::ui::MainWindow", "ProjectPortable projects (*.prjp);;All files (*)");
 
 bool MainWindow::confirmDiscard()
 {
@@ -645,8 +687,56 @@ bool MainWindow::confirmDiscard()
     return r == QMessageBox::Discard || (r == QMessageBox::Save && save());
 }
 
+void MainWindow::importMsProject()
+{
+    if (!confirmDiscard()) return;
+    const QString f = QFileDialog::getOpenFileName(this, tr("Import from Microsoft Project"), m_settings->value("folder").toString(),
+                                                   tr("Microsoft Project files (*.xml *.mpp);;All files (*)"));
+    if (!f.isEmpty()) importFile(f);
+}
+
+bool MainWindow::importFile(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        showError(tr("Cannot read %1: %2").arg(path, file.errorString()));
+        return false;
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const mspdi::ImportResult r = mspdi::importXml(file.readAll());
+    if (r.ok) m_doc.adopt(r.project);
+    QApplication::restoreOverrideCursor();
+    if (!r.ok) {
+        showError(r.error);
+        return false;
+    }
+    m_settings->setValue("folder", QFileInfo(path).absolutePath());
+    showProjectStart();
+    showNotice(tr("Imported %1 tasks and %2 resources. Save the project to keep it").arg(r.project.tasks.size()).arg(r.project.resources.size()), r.notes);
+    return true;
+}
+
+void MainWindow::exportMsProject()
+{
+    QString f = QFileDialog::getSaveFileName(this, tr("Export to Microsoft Project"), exportName("xml"), tr("Microsoft Project XML (*.xml)"));
+    if (f.isEmpty()) return;
+    if (QFileInfo(f).suffix().compare("xml", Qt::CaseInsensitive)) {
+        f += ".xml";
+        if (QFileInfo::exists(f) && QMessageBox::question(this, tr("Export to Microsoft Project"), tr("%1 already exists. Replace it?").arg(QFileInfo(f).fileName())) != QMessageBox::Yes) return;
+    }
+    const QByteArray data = mspdi::exportXml(m_doc.project(), m_doc.schedule());
+    QSaveFile file(f);
+    if (file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit())
+        statusBar()->showMessage(tr("Exported to %1. In Microsoft Project use File → Open and choose the XML file type.").arg(f), 10000);
+    else showError(tr("Cannot write %1: %2").arg(f, file.errorString()));
+}
+
 bool MainWindow::openFile(const QString &path)
 {
+    if (QFile probe(path); probe.open(QIODevice::ReadOnly) && mspdi::looksLikeProjectFile(probe.read(4096))) {
+        probe.close();
+        return importFile(path);
+    }
     QString err;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const bool ok = m_doc.load(QFileInfo(path).absoluteFilePath(), &err);
@@ -656,18 +746,24 @@ bool MainWindow::openFile(const QString &path)
         return false;
     }
     addRecent(m_doc.path());
+    showProjectStart();
+    return true;
+}
+
+void MainWindow::showProjectStart()
+{
     if (!m_doc.project().resources.isEmpty()) m_resources->setCurrentId(m_doc.project().resources.first().id);
     if (!m_doc.project().tasks.isEmpty()) {
         selectTask(m_doc.project().tasks.first().id);
         m_chart->scrollToDate(dateOf(m_doc.schedule().total.start));
     }
-    return true;
 }
 
 void MainWindow::open()
 {
     if (!confirmDiscard()) return;
-    const QString f = QFileDialog::getOpenFileName(this, tr("Open project"), m_settings->value("folder").toString(), tr(kFilter));
+    const QString f = QFileDialog::getOpenFileName(this, tr("Open project"), m_settings->value("folder").toString(),
+                                                   tr("Projects (*.prjp *.json *.xml *.mpp);;ProjectPortable projects (*.prjp *.json);;Microsoft Project XML (*.xml);;All files (*)"));
     if (!f.isEmpty()) openFile(f);
 }
 
@@ -690,12 +786,14 @@ bool MainWindow::saveAs()
     if (name.isEmpty()) {
         QString n = m_doc.project().name;
         for (const QChar c : QStringLiteral("/\\:*?\"<>|")) n.replace(c, '_');
-        name = QDir(m_settings->value("folder").toString()).filePath(n + ".json");
+        name = QDir(m_settings->value("folder").toString()).filePath(n + '.' + store::kSuffix);
+    } else if (const QFileInfo old(name); old.suffix().compare("json", Qt::CaseInsensitive) == 0) { // development versions before 1.0
+        name = old.dir().filePath(old.completeBaseName() + '.' + store::kSuffix);
     }
     QString f = QFileDialog::getSaveFileName(this, tr("Save project as"), name, tr(kFilter));
     if (f.isEmpty()) return false;
-    if (QFileInfo(f).suffix().isEmpty()) {
-        f += ".json";
+    if (const QString x = QFileInfo(f).suffix().toLower(); x != store::kSuffix && x != "json") { // also for names like "Plan 1.2"
+        f += QLatin1Char('.') + QLatin1String(store::kSuffix);
         if (QFileInfo::exists(f) && QMessageBox::question(this, tr("Save project as"), tr("%1 already exists. Replace it?").arg(QFileInfo(f).fileName())) != QMessageBox::Yes) return false;
     }
     QString err;

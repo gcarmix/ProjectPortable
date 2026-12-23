@@ -1,5 +1,6 @@
 // Drives the real widgets. Set PP_SHOTS=<folder> to also save screenshots of every view.
 #include "ui/ganttchart.h"
+#include "core/mspdi.h"
 #include "ui/excelexport.h"
 #include "ui/mainwindow.h"
 #include "ui/resourceview.h"
@@ -12,12 +13,15 @@
 #include <QDateEdit>
 #include <QDir>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
 using namespace pp;
 using namespace pp::ui;
@@ -154,6 +158,49 @@ private slots:
         QCOMPARE(calc(2).wbs, QString("1.2"));
     }
 
+    void msProjectOpensUnsaved()
+    {
+        QTemporaryDir dir;
+        QFile::copy(PP_EXAMPLE, dir.filePath("plan0.prjp"));
+        QVERIFY(w->openFile(dir.filePath("plan0.prjp")));
+        const int tasks = project().tasks.size();
+        QVERIFY(tasks > 0);
+        QFile f(dir.filePath("plan.xml"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(mspdi::exportXml(project(), w->document()->schedule()));
+        f.close();
+        QVERIFY(w->openFile(f.fileName()));
+        QCOMPARE(project().tasks.size(), tasks);
+        QVERIFY(w->document()->path().isEmpty()); // saving must not overwrite the XML file
+        QVERIFY(w->document()->isModified());
+        QString err;
+        QVERIFY2(w->document()->saveAs(dir.filePath("plan.prjp"), &err), qPrintable(err));
+        QVERIFY(!w->document()->isModified());
+        w->findChild<QTabWidget *>("ribbon")->setCurrentIndex(2);
+        shot("11-import");
+    }
+    void licensesInsideProgram()
+    {
+        QAction *about = nullptr;
+        for (QAction *a : w->findChildren<QAction *>()) if (a->text() == "About") about = a;
+        QVERIFY(about);
+        int pages = 0;
+        QTimer::singleShot(0, this, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (!box) return;
+            shot("12-about", box);
+            QTimer::singleShot(0, this, [&] {
+                QWidget *d = QApplication::activeModalWidget();
+                if (!d) return;
+                shot("13-licenses", d);
+                for (auto *t : d->findChildren<QPlainTextEdit *>()) pages += t->toPlainText().size() > 5000;
+                d->close();
+            });
+            for (QAbstractButton *b : box->buttons()) if (box->buttonRole(b) == QMessageBox::ActionRole) b->click();
+        });
+        about->trigger();
+        QCOMPARE(pages, 3);
+    }
     void excelExport()
     {
         QVERIFY(w->openFile(QStringLiteral(PP_EXAMPLE)));

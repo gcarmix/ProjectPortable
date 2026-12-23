@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QLockFile>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QThread>
 
@@ -17,6 +18,25 @@ static QString tr(const char *s) { return QCoreApplication::translate("pp", s); 
 QJsonObject canonical(const QJsonObject &o)
 {
     return QJsonDocument::fromJson(QJsonDocument(o).toJson(QJsonDocument::Compact)).object();
+}
+
+int headerVersion(const QByteArray &data)
+{
+    static const QRegularExpression re(QStringLiteral("^\\x{FEFF}?\\s*\\{\\s*\"format\"\\s*:\\s*\"ProjectPortable\"\\s*,\\s*\"formatVersion\"\\s*:\\s*(\\d{1,9})\\b"));
+    return re.match(QString::fromUtf8(data.left(256))).captured(1).toInt();
+}
+
+static QByteArray toFile(QJsonObject o, const FileInfo &info)
+{
+    // QJsonObject sorts its members by name, so the header is written separately.
+    const std::pair<const char *, QJsonValue> header[] = {
+        {"format", o["format"]}, {"formatVersion", o["formatVersion"]}, {"revision", info.revision}, {"savedBy", info.savedBy}, {"savedAt", info.savedAt}};
+    QByteArray out = "{\n";
+    for (const auto &[key, value] : header) {
+        out += QJsonDocument(QJsonObject{{QLatin1String(key), value}}).toJson().mid(2).chopped(3) + ",\n"; // without the braces
+        o.remove(QLatin1String(key));
+    }
+    return out + QJsonDocument(o).toJson().mid(2);
 }
 
 ReadResult read(const QString &path)
@@ -37,19 +57,27 @@ ReadResult read(const QString &path)
         QThread::msleep(60);
     }
     r.missing = false;
+    const QString newer = tr("%1 was written by a newer version of ProjectPortable. Please update the program.").arg(path);
+    const int version = headerVersion(data);
+    if (version > kFormatVersion) { // the rest may be in a form unknown to this version
+        r.error = newer;
+        return r;
+    }
     QJsonParseError pe;
     const QJsonDocument doc = QJsonDocument::fromJson(data, &pe);
     if (!doc.isObject()) {
-        r.error = tr("%1 is not a valid project file: %2 (at byte %3)").arg(path, pe.errorString()).arg(pe.offset);
+        r.error = data.trimmed().isEmpty() ? tr("%1 is empty.").arg(path)
+            : version ? tr("%1 is a ProjectPortable project, but it is damaged or incomplete: %2 (at byte %3)").arg(path, pe.errorString()).arg(pe.offset)
+                      : tr("%1 is not a ProjectPortable project.").arg(path);
         return r;
     }
     r.json = doc.object();
     if (r.json["format"].toString() != QLatin1String("ProjectPortable")) {
-        r.error = tr("%1 is not a ProjectPortable file.").arg(path);
+        r.error = tr("%1 is not a ProjectPortable project.").arg(path);
         return r;
     }
     if (r.json["formatVersion"].toInt() > kFormatVersion) {
-        r.error = tr("%1 was written by a newer version of ProjectPortable. Please update the program.").arg(path);
+        r.error = newer;
         return r;
     }
     r.info = {r.json["revision"].toInteger(), r.json["savedBy"].toString(), r.json["savedAt"].toString()};
@@ -95,11 +123,7 @@ SaveResult save(const QString &path, const QJsonObject &base, const QJsonObject 
     if (disk.ok) revision = disk.info.revision;
 
     r.info = {revision + 1, user, QDateTime::currentDateTimeUtc().toString(Qt::ISODate)};
-    QJsonObject full = out;
-    full["revision"] = r.info.revision;
-    full["savedBy"] = r.info.savedBy;
-    full["savedAt"] = r.info.savedAt;
-    const QByteArray data = QJsonDocument(full).toJson(QJsonDocument::Indented);
+    const QByteArray data = toFile(out, r.info);
     for (int attempt = 0;; ++attempt) { // on Windows the replacement fails while someone is reading
         QSaveFile f(path);
         if (f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit()) break;

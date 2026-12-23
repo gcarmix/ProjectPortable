@@ -68,8 +68,13 @@ private:
     void open();
     void addRecent(const QString &path);
     void fillRecent();
+    void showLicenses();
+    void showProjectStart();
     void exportCsv();
     void exportExcel();
+    void importMsProject();
+    bool importFile(const QString &path);
+    void exportMsProject();
     QString exportName(const QString &suffix) const;
     void exportPdf();
 

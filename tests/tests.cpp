@@ -1,5 +1,6 @@
 #include "core/document.h"
 #include "core/merge.h"
+#include "core/mspdi.h"
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -338,7 +339,7 @@ private slots:
     void twoUsersShareAFile()
     {
         QTemporaryDir dir;
-        const QString f = dir.filePath("p.json");
+        const QString f = dir.filePath("p.prjp");
         QString err;
         Document a, b;
         a.setUser("A");
@@ -366,7 +367,7 @@ private slots:
     void damagedFileIsNotOverwritten()
     {
         QTemporaryDir dir;
-        const QString f = dir.filePath("p.json");
+        const QString f = dir.filePath("p.prjp");
         QString err;
         Document a;
         QVERIFY(a.saveAs(f, &err));
@@ -385,7 +386,7 @@ private slots:
     void concurrentProcesses()
     {
         QTemporaryDir dir;
-        const QString f = dir.filePath("p.json");
+        const QString f = dir.filePath("p.prjp");
         QString err;
         Document a;
         QVERIFY(a.saveAs(f, &err));
@@ -424,6 +425,126 @@ private slots:
         computeSchedule(p, MON);
         qInfo("3000 tasks: %lld ms", t.elapsed());
         QVERIFY(t.elapsed() < 1500);
+    }
+    void fileHeader()
+    {
+        QTemporaryDir dir;
+        const QString f = dir.filePath("p.prjp");
+        const auto write = [&](const QByteArray &d) { QFile o(f); QVERIFY(o.open(QIODevice::WriteOnly)); o.write(d); };
+        const auto readError = [&](const QByteArray &d) { write(d); return store::read(f).error; };
+        Project p = Project::createNew();
+        add(p, "One", 1);
+        const auto s = store::save(f, {}, p.toJson(), "Ann \"A\" \\ é");
+        QVERIFY2(s.ok, qPrintable(s.error));
+        QFile in(f);
+        QVERIFY(in.open(QIODevice::ReadOnly));
+        const QByteArray data = in.readAll();
+        in.close();
+        QVERIFY(data.startsWith("{\n    \"format\": \"ProjectPortable\",\n    \"formatVersion\": 1,\n    \"revision\": 1,\n"));
+        QCOMPARE(store::headerVersion(data), kFormatVersion);
+        const auto r = store::read(f);
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.json, store::canonical(p.toJson()));
+        QCOMPARE(r.info.savedBy, QString("Ann \"A\" \\ é"));
+
+        // files of development versions before 1.0: all members sorted by name
+        write(QJsonDocument(QJsonDocument::fromJson(data).object()).toJson());
+        QCOMPARE(store::read(f).json, r.json);
+        QVERIFY(readError(data.left(data.size() / 2)).contains("damaged"));
+        QVERIFY(readError("{\"format\": \"ProjectPortable\", \"formatVersion\": 99, something new").contains("newer"));
+        QVERIFY(readError("{\"calendars\": [], \"format\": \"ProjectPortable\", \"formatVersion\": 99}").contains("newer"));
+        QVERIFY(readError("{\"format\": \"Other\", \"formatVersion\": 1}").contains("not a ProjectPortable"));
+        QVERIFY(readError("hello").contains("not a ProjectPortable"));
+        QVERIFY(readError("").contains("empty"));
+    }
+    void msProjectImport()
+    {
+        QFile f(PP_MSPROJECT);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const auto r = mspdi::importXml(f.readAll());
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QVERIFY2(r.notes.isEmpty(), qPrintable(r.notes.join('\n')));
+        const Project &p = r.project;
+        QCOMPARE(p.name, QString("Plan"));
+        QCOMPARE(p.currency, QString("$"));
+        QCOMPARE(p.tasks.size(), 3);
+        QCOMPARE(p.tasks[1].name, QString("A & B"));
+        QCOMPARE(p.tasks[1].parent, p.tasks[0].id);
+        QCOMPARE(p.tasks[1].fixedCost, 125.5);
+        QCOMPARE(p.tasks[1].assignments[0].units, 0.5);
+        QCOMPARE(p.tasks[1].log.size(), 1);
+        QCOMPARE(p.tasks[1].log[0].minutes, 240);
+        QCOMPARE(p.tasks[2].links[0].lag, 480);
+        QCOMPARE(p.tasks[2].deadline, QDate(2026, 1, 12));
+        QCOMPARE(p.resources[0].rate, 40.0);
+        QCOMPARE(p.resources[0].costPerUse, 15.0);
+        const Schedule s = computeSchedule(p);
+        QCOMPARE(s.tasks[1].finish, at(QDate(2026, 1, 7), 17)); // over the holiday
+        QVERIFY(s.tasks[2].milestone);
+    }
+    void msProjectRefuses()
+    {
+        const auto mpp = mspdi::importXml(QByteArray::fromHex("d0cf11e0a1b11ae1") + QByteArray(600, 0));
+        QVERIFY(!mpp.ok && mpp.error.contains("Save As"));
+        QVERIFY(!mspdi::importXml("{}").ok);
+        QVERIFY(!mspdi::importXml("").ok);
+        QVERIFY(!mspdi::importXml("<Project xmlns=\"http://schemas.microsoft.com/project\"><Tasks>").ok);
+    }
+    void msProjectRoundTrip()
+    {
+        Project p = Project::createNew();
+        p.name = "Round <trip> à";
+        p.start = MON;
+        p.calendars[0].exceptions = {{newId(), "Christmas", QDate(2025, 12, 25), QDate(2025, 12, 25), false, true}, {newId(), "Closed", MON.addDays(2), MON.addDays(3), false, false}};
+        Resource ann, paint, trip;
+        ann.id = newId(), ann.name = "Ann", ann.rate = 50, ann.costPerUse = 5, ann.daysOff = {{newId(), "Leave", MON.addDays(7), MON.addDays(7), false, false}};
+        paint.id = newId(), paint.name = "Paint", paint.type = ResourceType::Material, paint.rate = 9.5;
+        trip.id = newId(), trip.name = "Trip", trip.type = ResourceType::Cost;
+        p.resources = {ann, paint, trip};
+        const LinkType types[] = {LinkType::FS, LinkType::SS, LinkType::FF, LinkType::SF};
+        const Constraint cons[] = {Constraint::ASAP, Constraint::ALAP, Constraint::SNET, Constraint::SNLT, Constraint::FNET, Constraint::FNLT, Constraint::MSO, Constraint::MFO};
+        for (int i = 0; i < 9; ++i) {
+            Task t;
+            t.id = newId();
+            t.name = QString("T%1").arg(i);
+            t.duration = i == 8 ? 0 : 480 * (i + 1);
+            if (i) t.parent = p.tasks[0].id;
+            if (i > 4) t.links = {{p.tasks[i - 4].id, types[i - 5], 240}};
+            if (i && i < 8) t.constraint = cons[i];
+            if (i > 1 && i < 8) t.constraintDate = MON.addDays(14 + i % 5); // working days: others move to the nearest one
+            if (i == 2) t.assignments = {{ann.id, 0.5}, {paint.id, 12}, {trip.id, 300}}, t.notes = "two\nlines", t.deadline = MON.addDays(30);
+            if (i == 3) t.percent = 100, t.assignments = {{ann.id, 1}}, t.log = {{newId(), ann.id, MON, 480 * 4, ""}};
+            p.tasks.append(t);
+        }
+        p.normalize();
+        setBaseline(p, computeSchedule(p));
+        const Schedule s = computeSchedule(p);
+        const auto r = mspdi::importXml(mspdi::exportXml(p, s));
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QVERIFY2(r.notes.isEmpty(), qPrintable(r.notes.join('\n')));
+        const Project &q = r.project;
+        const Schedule z = computeSchedule(q);
+        QCOMPARE(q.name, p.name);
+        QCOMPARE(q.calendars[0].week, p.calendars[0].week);
+        QVERIFY(q.calendars[0].exceptions[0].yearly);
+        QCOMPARE(q.calendars[0].exceptions[1].to, MON.addDays(3));
+        QCOMPARE(q.resources[0].daysOff.size(), 1);
+        QCOMPARE(q.tasks.size(), p.tasks.size());
+        for (int i = 0; i < p.tasks.size(); ++i) {
+            const Task &a = p.tasks[i], &b = q.tasks[i];
+            QCOMPARE(b.name, a.name);
+            QCOMPARE(b.notes, a.notes);
+            QCOMPARE(z.tasks[i].start, s.tasks[i].start);
+            QCOMPARE(z.tasks[i].finish, s.tasks[i].finish);
+            QCOMPARE(z.tasks[i].cost, s.tasks[i].cost);
+            QCOMPARE(b.constraint, a.constraint);
+            QCOMPARE(b.constraintDate, a.constraintDate);
+            QCOMPARE(b.deadline, a.deadline);
+            QCOMPARE(b.links.size(), a.links.size());
+            if (!a.links.isEmpty()) QVERIFY(b.links[0].type == a.links[0].type && b.links[0].lag == a.links[0].lag);
+            QCOMPARE(b.baseline.start, a.baseline.start);
+            QCOMPARE(b.baseline.cost, a.baseline.cost);
+        }
     }
 };
 

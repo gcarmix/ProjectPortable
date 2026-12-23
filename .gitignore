@@ -1,5 +1,6 @@
 build*/
 dist/
 *.json.lock
+*.prjp.lock
 ProjectPortable.ini
 CMakeLists.txt.user

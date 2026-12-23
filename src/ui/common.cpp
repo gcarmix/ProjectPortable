@@ -195,6 +195,8 @@ const QHash<QString, std::function<void(P &)>> &table()
         {"today", [](P &p) { calendar(p); fill(p, R); p.drawEllipse(QPointF(22, 21), 5, 5); }},
         {"sync", [](P &p) { pen(p, G, 3); p.drawArc(QRectF(6, 6, 20, 20), 30 * 16, 130 * 16); p.drawArc(QRectF(6, 6, 20, 20), 210 * 16, 130 * 16); fill(p, G); poly(p, {{20, 13}, {29, 13}, {26, 5}}); poly(p, {{12, 19}, {3, 19}, {6, 27}}); }},
         {"excel", [](P &p) { page(p); fill(p, G); p.drawRoundedRect(QRectF(3, 12, 17, 14), 2, 2); pen(p, W, 2.6); line(p, {{8, 15.5}, {15, 22.5}}); line(p, {{15, 15.5}, {8, 22.5}}); }},
+        {"msimport", [](P &p) { page(p); gantt(p); fill(p, G); poly(p, {{1, 21}, {8, 21}, {8, 17}, {15, 24}, {8, 31}, {8, 27}, {1, 27}}); }},
+        {"msexport", [](P &p) { page(p); fill(p, B); p.drawRect(QRectF(10, 13, 8, 3)); fill(p, G); poly(p, {{16, 21}, {23, 21}, {23, 17}, {31, 24}, {23, 31}, {23, 27}, {16, 27}}); }},
         {"export", [](P &p) { page(p); pen(p, R, 3); line(p, {{16, 14}, {16, 24}}); line(p, {{11.5, 20}, {16, 24.5}, {20.5, 20}}); }},
     };
     return t;

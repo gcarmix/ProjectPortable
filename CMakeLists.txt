@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ProjectPortable VERSION 1.2.0 LANGUAGES CXX)
+project(ProjectPortable VERSION 1.0.0 LANGUAGES CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -23,6 +23,7 @@ qt_add_library(ppcore STATIC
     src/core/worktime.cpp src/core/worktime.h
     src/core/model.cpp src/core/model.h
     src/core/scheduler.cpp src/core/scheduler.h
+    src/core/mspdi.cpp src/core/mspdi.h
     src/core/xlsx.cpp src/core/xlsx.h
     src/core/merge.cpp src/core/merge.h
     src/core/filestore.cpp src/core/filestore.h
@@ -43,6 +44,8 @@ qt_add_library(ppui STATIC
     src/ui/theme.cpp src/ui/theme.h)
 target_compile_definitions(ppui PUBLIC PP_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ppui PUBLIC ppcore Qt6::Gui Qt6::Widgets)
+# Shown by About > Licenses, so that the single executable always carries them.
+qt_add_resources(ppui licenses PREFIX "/licenses" FILES COPYING.LESSER COPYING THIRD-PARTY-NOTICES.txt)
 
 qt_add_executable(ProjectPortable src/main.cpp)
 target_link_libraries(ProjectPortable PRIVATE ppui)
@@ -68,7 +71,8 @@ if(PP_TESTS)
     add_test(NAME pp_tests COMMAND pp_tests)
     qt_add_executable(pp_uitests tests/uitests.cpp)
     target_link_libraries(pp_uitests PRIVATE ppui Qt6::Test)
-    target_compile_definitions(pp_uitests PRIVATE PP_EXAMPLE="${CMAKE_SOURCE_DIR}/examples/new-office.json")
+    target_compile_definitions(pp_tests PRIVATE PP_MSPROJECT="${CMAKE_SOURCE_DIR}/tests/msproject.xml")
+    target_compile_definitions(pp_uitests PRIVATE PP_EXAMPLE="${CMAKE_SOURCE_DIR}/examples/new-office.prjp")
     add_test(NAME pp_uitests COMMAND pp_uitests)
     set_tests_properties(pp_uitests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

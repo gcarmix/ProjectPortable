@@ -1,74 +1,99 @@
-ProjectPortable is a multiplatform software, written in QT6 that is a free alternative to Microsoft Project,
-it has the following main characteristics:
--It allows project planning and management like Microsoft Project
--It has a similar user interface
--It is portable, no installation needed on the computer, just a single executable
--It saves the project in a json format, the project file, if saved in a remote folder can be opened by multiple users and the software should be able to update it without corrupting the project file
--There is a WBS editor
--There is a GANTT view
--There is a resource view
--There is a Work view
--There is a Cost view
--The calendar of activity allow to select holidays and days off
--For every resource it is possible to view the actual load
--For every activity it is possible to view the completion status and if it is on time as planned
--For every activity it should be distinguished between planned work time vs effective work time
--Activities with 0 day length are milestones
+# ProjectPortable
 
----
+**A free, portable alternative to Microsoft Project.** One executable, nothing to install, and project files that several people can edit at the same time from a shared folder.
 
-# Using ProjectPortable
+![Gantt chart of the example project](docs/images/gantt.png)
 
-Copy the single file for your system anywhere (a USB stick is fine) and start it:
+[Download](../../releases) · [User guide](docs/user-guide.md) · [Build from source](#build-from-source)
 
-| System | File | Notes |
-|---|---|---|
-| Windows 10/11 x64 | `dist/ProjectPortable-windows-x64.exe` | needs nothing else |
-| Linux x86-64 | `dist/ProjectPortable-linux-x86_64` | glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36…) and an X11 or XWayland desktop |
-| macOS | build it from source, see below | |
+## Features
 
-Preferences are kept in `ProjectPortable.ini` next to the program when that folder is writable.
-`examples/new-office.json` is a project to try things with.
+- **Familiar interface**: a ribbon, a task grid and a Gantt chart you can edit with the mouse.
+- **Full scheduling**: all four link types with delays, constraints, deadlines, milestones, critical path, manual or automatic tasks.
+- **WBS editor**: build and rearrange the work breakdown structure as a diagram.
+- **Resources**: people, materials and costs, with rates, days off and a load chart that shows overbooking.
+- **Planned and effective work**: a work log keeps the hours really spent apart from the plan.
+- **Costs**: budget, planned, effective and forecast cost, earned value, CPI and SPI.
+- **Status with a reason**: see which tasks are late, behind the baseline or missing their deadline, and why.
+- **Calendars**: working hours, holidays and days off, also repeated every year.
+- **Safe sharing**: changes saved by different people are merged field by field, and everybody sees them within seconds. No server needed.
+- **Open to other programs**: imports and exports Microsoft Project XML, exports to Excel, PDF and CSV. Project files are plain JSON.
 
-## Views
+## Screenshots
 
-- **Gantt chart** – type in the grid; the last row adds tasks. Drag a bar to move it, its right edge to change the duration,
-  the end of the dark progress bar to update completion, or drag from one bar onto another to link them. Ctrl+wheel zooms.
-- **WBS editor** – Enter adds a box, F2 renames, dragging a box onto another regroups it. Right click for more.
-- **Resources** – rates, calendars and, for the selected resource, daily or weekly load against capacity.
-- **Work** – planned against effective time and hours. **Cost** – planned, effective and forecast cost, budget and earned value.
+| WBS editor | Resources |
+|---|---|
+| ![WBS editor](docs/images/wbs.png) | ![Resource list and load chart](docs/images/resources.png) |
+| **Work** | **Cost** |
+| ![Planned and effective work](docs/images/work.png) | ![Costs and earned value](docs/images/cost.png) |
 
-Durations are typed as `3d`, `4h`, `2w`, `30m`; `0` makes a milestone. Predecessors: `3`, `5SS`, `7FS+2d`. Resources: `Anna; Bob[50%]`.
-Export (*File* or *Project*): Excel workbook with tasks, resources, work log and project figures; Gantt chart as PDF; the current table as CSV.
-Date format: *View → Date format* (dd/mm/yyyy unless changed). It is a personal preference; project files are not affected.
-Holidays and days off: *Project → Working time*; days off of one person: *Resource details → Days off*.
+## Getting started
 
-## How figures are calculated
+1. Download the file for your system from the [releases page](../../releases).
 
-- A task is **Late** when less is done than the plan requires at the beginning of the status date (today, unless set in
-  *Project information*), **Behind baseline** when it will finish later than in the baseline, and **Misses deadline** when it will finish after its deadline.
-  Hover over the status to read the reason.
-- The **baseline** is a copy of the approved plan. Set it (*Project → Set baseline*) when the plan is ready, not while you are still writing it, and set
-  it again after changing the plan on purpose. Tasks added later are not compared until they are included; the status bar shows how many are missing.
-- **Effective work** only comes from the work log (*Log work*); changing the completion percentage does not invent hours.
-  Work without anybody assigned counts as one person.
-- A task runs only on days when its calendar and all its assigned people are available.
+   | System | File |
+   |---|---|
+   | Windows 10/11, 64 bit | `ProjectPortable-windows-x64.exe` |
+   | Linux x86-64 (Ubuntu 22.04, Debian 12, Fedora 36 or later) | `ProjectPortable-linux-x86_64` |
+   | macOS | no download yet: [build from source](#build-from-source) (not tested) |
 
-## Sharing a project file
+2. Start it. On Linux, make it executable first: `chmod +x ProjectPortable-linux-x86_64`.
+3. Open [`examples/new-office.prjp`](examples/new-office.prjp) to look around, or type your first task in the empty row of the grid.
 
-Put the file in a shared folder and open it from several computers. When saving, the program locks the file, reads what the others
-saved, merges it field by field and replaces the file in one step, so it is never half written. Other people's changes appear within a few
-seconds. With *Project → Auto-save* your own changes are shared immediately too.
-If two people change the same field, the last one to save wins and is told about it; edits win over deletions.
-Folders synchronised by cloud clients (Dropbox, OneDrive…) cannot lock files between computers: avoid editing there at the same moment.
+A few things worth knowing:
 
-# Building
+- Type durations as `3d`, `4h` or `2w`; `0` makes a milestone.
+- Type predecessors as `3`, `5SS` or `7FS+2d`, or drag from one bar to another.
+- Type resources as `Anna; Bob[50%]`.
 
-    cmake -S . -B build && cmake --build build      # needs Qt 6.4+ and a C++20 compiler
-    ctest --test-dir build --output-on-failure
+The [user guide](docs/user-guide.md) covers the rest, including how status and costs are calculated.
 
-    packaging/build.sh [linux] [windows]            # portable executables in dist/, needs Docker
+## Working together
+
+Put the `.prjp` file in a shared network folder and open it from several computers. If two people change the same field, the last one to save wins and is told about it.
+
+Folders synchronised by Dropbox, OneDrive and similar services cannot lock files between computers, so avoid editing there at the same moment. [More about sharing](docs/user-guide.md#sharing-a-project-file)
+
+## Coming from Microsoft Project
+
+Save your plan in Microsoft Project as *XML Format (\*.xml)* and open that file. `.mpp` files cannot be read directly. After the import, a message lists the known differences, such as tasks whose dates changed. [What is supported](docs/user-guide.md#microsoft-project-files)
+
+## Build from source
+
+You need CMake 3.22+, Qt 6.4+ and a C++20 compiler.
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+To make the portable single-file executables in `dist/`, you only need Docker. The first run compiles a static Qt and takes a while.
+
+```sh
+packaging/build.sh              # both systems, or add: linux / windows
+```
 
 For a single-file macOS build, use a static Qt: `<qt>/bin/qt-cmake -S . -B build && cmake --build build`.
 
-Code layout: `src/core` holds the model, scheduler, merge and file handling (no GUI), `src/ui` the interface, `tests` both test suites.
+| Folder | Content |
+|---|---|
+| `src/core` | model, scheduler, merging and file formats, without any GUI |
+| `src/ui` | the Qt Widgets interface |
+| `tests` | tests of the core and of the interface |
+| `packaging` | Docker builds of the portable executables |
+| `docs` | [user guide](docs/user-guide.md) and [original requirements](docs/requirements.md) |
+
+## Contributing
+
+Bug reports and ideas are welcome in the [issues](../../issues). If a plan imports badly from Microsoft Project, a small XML file that shows the problem helps a lot; remove confidential data first.
+
+## License
+
+Copyright (C) 2026 Carmix. ProjectPortable is free software under the [GNU Lesser General Public License version 3](COPYING.LESSER) (LGPL-3.0-only), the license of the open-source edition of Qt. The LGPL adds permissions to the [GPL version 3](COPYING), so both texts are included.
+
+The executables contain Qt and other open-source components, listed with their licenses in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The program shows the same texts under *View → About → Licenses*.
+
+---
+
+*Microsoft Project and Excel are trademarks of Microsoft Corporation. ProjectPortable is an independent program, not affiliated with Microsoft.*
