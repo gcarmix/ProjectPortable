@@ -438,14 +438,14 @@ QWidget *MainWindow::createRibbon()
     auto *tabs = new QTabWidget;
     tabs->setObjectName("ribbon");
     tabs->setDocumentMode(true);
-    tabs->setFixedHeight(126);
+    tabs->setFixedHeight(112);
     tabs->tabBar()->setDrawBase(false);
 
     const auto page = [&](const QString &title, const QVector<std::pair<QString, QStringList>> &groups) {
         auto *w = new QWidget;
         w->setObjectName("ribbonPage");
         auto *h = new QHBoxLayout(w);
-        h->setContentsMargins(4, 2, 4, 0);
+        h->setContentsMargins(4, 3, 4, 3);
         h->setSpacing(0);
         for (const auto &[name, items] : groups) {
             auto *g = new QWidget;
@@ -491,11 +491,7 @@ QWidget *MainWindow::createRibbon()
             columns.erase(std::unique(columns.begin(), columns.end()), columns.end());
             for (QVBoxLayout *c : std::as_const(columns)) c->addStretch();
             gv->addLayout(row, 1);
-            auto *cap = new QLabel(name);
-            cap->setObjectName("groupCaption");
-            cap->setAlignment(Qt::AlignCenter);
-            cap->setFixedHeight(18);
-            gv->addWidget(cap);
+            g->setAccessibleName(name);
             h->addWidget(g);
             auto *sep = new QFrame;
             sep->setObjectName("groupLine");
@@ -568,7 +564,15 @@ QWidget *MainWindow::createViewBar()
     l->setSpacing(4);
     for (int i = 0; i < 5; ++i) {
         auto *b = new QToolButton;
-        b->setDefaultAction(m_actions.value(QStringLiteral("v%1").arg(i)));
+        QAction *view = m_actions.value(QStringLiteral("v%1").arg(i));
+        b->setText(view->text());
+        b->setToolTip(view->toolTip());
+        b->setCheckable(true);
+        b->setChecked(view->isChecked());
+        connect(b, &QToolButton::clicked, this, [b, view] { view->trigger(); b->setChecked(view->isChecked()); });
+        connect(view, &QAction::toggled, b, &QToolButton::setChecked);
+        static const char *names[] = {"gantt@light", "wbs@light", "resource@light", "work@light", "cost@light"};
+        b->setIcon(icon(names[i])); // not the icon of the action, which is made for light backgrounds
         b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
         b->setIconSize({28, 28});
         b->setAutoRaise(true);

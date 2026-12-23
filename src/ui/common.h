@@ -6,7 +6,7 @@
 namespace pp::ui {
 
 namespace col {
-inline const QColor brand{"#31752f"}, brandDark{"#255a24"}, brandLight{"#e6f1e6"};
+inline const QColor brand{"#1f64c8"}, brandDark{"#16304f"}, brandLight{"#e3edfb"};
 inline const QColor ink{"#191919"}, inkSoft{"#666666"}, grid{"#e7e7e7"}, axis{"#c2c2c2"}, page{"#f3f3f3"};
 inline const QColor blue{"#257de0"}, blueLight{"#84b9f3"}, blueDark{"#1757ac"}, orange{"#f47230"};
 inline const QColor good{"#0aac23"}, warning{"#fbb315"}, critical{"#dc3c3d"}, criticalLight{"#f3a9a9"}, criticalDark{"#9c2223"};
@@ -22,6 +22,7 @@ QString assignmentsText(const Project &p, const Task &t);
 bool parseAssignments(Project &p, const QString &text, QVector<Assignment> *out, QString *error);
 QString warningsText(const TaskCalc &c);
 QColor statusColor(Status s);
-QIcon icon(const QString &name); // vector icons drawn in code, no external files needed
+// Vector icons drawn in code, no external files needed. "name@light" is drawn for a dark background.
+QIcon icon(const QString &name);
 
 } // namespace pp::ui

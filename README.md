@@ -8,7 +8,7 @@
 
 ## Features
 
-- **Familiar interface**: a ribbon, a task grid and a Gantt chart you can edit with the mouse.
+- **Clear interface**: a tabbed toolbar, a task grid and a Gantt chart you can edit with the mouse.
 - **Full scheduling**: all four link types with delays, constraints, deadlines, milestones, critical path, manual or automatic tasks.
 - **WBS editor**: build and rearrange the work breakdown structure as a diagram.
 - **Resources**: people, materials and costs, with rates, days off and a load chart that shows overbooking.

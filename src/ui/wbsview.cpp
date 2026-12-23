@@ -179,7 +179,7 @@ void WbsView::paintEvent(QPaintEvent *)
     if (m_boxes.size() != pr.tasks.size()) return;
 
     // Connectors
-    p.setPen(QPen(QColor("#9aa5a0"), 1.4));
+    p.setPen(QPen(QColor("#97a5b5"), 1.4));
     QHash<QString, int> idx;
     for (int i = 0; i < pr.tasks.size(); ++i) idx.insert(pr.tasks[i].id, i);
     const double bus = m_root.bottom() + 22;
@@ -195,7 +195,7 @@ void WbsView::paintEvent(QPaintEvent *)
     }
 
     auto box = [&](const QRectF &r, const QString &head, const QString &headRight, const QString &name, const QColor &strip, const QColor &fillC, const QColor &text, bool selected, bool target, bool bold) {
-        p.setPen(QPen(selected || target ? col::brand : QColor("#c4c9c6"), selected || target ? 2.5 : 1));
+        p.setPen(QPen(selected || target ? col::brand : QColor("#c3ccd6"), selected || target ? 2.5 : 1));
         p.setBrush(target ? col::brandLight : fillC);
         p.drawRoundedRect(r, 4, 4);
         p.setPen(Qt::NoPen);
@@ -218,7 +218,7 @@ void WbsView::paintEvent(QPaintEvent *)
     for (int i = 0; i < pr.tasks.size(); ++i) {
         const TaskCalc &c = s.tasks[i];
         box(m_boxes[i], c.wbs, (c.milestone && !c.summary ? QStringLiteral("◆") : pr.formatDuration(c.duration)) + QStringLiteral(" · %1%").arg(qRound(c.percent)),
-            pr.tasks[i].name, statusColor(c.status), c.level == 0 ? QColor("#eef4ee") : QColor(Qt::white), col::ink, pr.tasks[i].id == m_current, m_dragging && m_target == i, c.summary);
+            pr.tasks[i].name, statusColor(c.status), c.level == 0 ? QColor("#eaf1fb") : QColor(Qt::white), col::ink, pr.tasks[i].id == m_current, m_dragging && m_target == i, c.summary);
     }
     if (m_dragging && m_drag >= 0) {
         p.setOpacity(0.6);

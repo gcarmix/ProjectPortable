@@ -138,7 +138,7 @@ public:
              + (codes.isEmpty() ? QString() : QStringLiteral("<numFmts count=\"%1\">%2</numFmts>").arg(codes.size()).arg(formats))
              + QStringLiteral("<fonts count=\"%1\">").arg(m_list.size()) + fonts
              + "</fonts><fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"
-               "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF31752F\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"
+               "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF1F64C8\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"
                "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
                "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
              + QStringLiteral("<cellXfs count=\"%1\">").arg(m_list.size()) + xfs

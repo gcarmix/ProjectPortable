@@ -277,7 +277,7 @@ void GanttChart::paintRows(QPainter &p, const QRectF &area, const TimeScale &s, 
         }
         p.setPen(Qt::NoPen);
         if (c.summary) {
-            p.setBrush(QColor("#3c3c3c"));
+            p.setBrush(col::brandDark);
             const double l = r.left(), e = r.right(), w = qMin(6.0, r.width() / 2);
             p.drawPolygon(QPolygonF({{l, y + 6}, {e, y + 6}, {e, y + 16}, {e - w, y + 11}, {l + w, y + 11}, {l, y + 16}}));
             if (c.percent > 0) {
@@ -330,7 +330,7 @@ void GanttChart::paintEvent(QPaintEvent *)
     p.setClipRect(body);
     const QStringList sel = m_table->selectedIds();
     for (int k = 0; k < m_rows.size(); ++k)
-        if (sel.contains(project().tasks[m_rows[k]].id)) p.fillRect(QRectF(0, body.top() + k * kRowHeight - sy, all.width(), kRowHeight - 1), QColor(49, 117, 47, 22));
+        if (sel.contains(project().tasks[m_rows[k]].id)) p.fillRect(QRectF(0, body.top() + k * kRowHeight - sy, all.width(), kRowHeight - 1), QColor(31, 100, 200, 24));
 
     if (m_mode == None || m_mode == Pending || m_task < 0) return;
     // Drag feedback
