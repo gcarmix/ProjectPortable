@@ -35,11 +35,11 @@
    |---|---|
    | Windows 10/11, 64 bit | `ProjectPortable-windows-x64.exe` |
    | Linux x86-64 (Ubuntu 22.04, Debian 12, Fedora 36 or later) | `ProjectPortable-linux-x86_64` |
-   | macOS 10.15 or later, Intel and Apple silicon | `ProjectPortable-macos-universal.zip` |
+   | macOS 10.15 or later, Intel and Apple silicon | `ProjectPortable-macos-universal.dmg` |
 
 2. Start it.
    - **Linux:** make it executable first: `chmod +x ProjectPortable-linux-x86_64`.
-   - **macOS:** unzip it and move the application where you like. It is not notarized by Apple, so macOS blocks it the first time: try to open it once, then choose *Open Anyway* in *System Settings → Privacy & Security*. Up to macOS 14 you can instead right-click it and choose *Open*.
+   - **macOS:** open the disk image and drag ProjectPortable onto the *Applications* folder, or copy it anywhere else. It is not notarized by Apple, so macOS blocks it the first time: try to open it once, then choose *Open Anyway* in *System Settings → Privacy & Security*. Up to macOS 14 you can instead right-click it and choose *Open*.
 3. Open [`examples/new-office.prjp`](examples/new-office.prjp) to look around, or type your first task in the empty row of the grid.
 
 A few things worth knowing:

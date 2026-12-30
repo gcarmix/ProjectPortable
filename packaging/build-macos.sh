@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/ProjectPortable-macos-universal.zip (Apple silicon and Intel) on a Mac and runs the tests.
+# Builds dist/ProjectPortable-macos-universal.dmg (Apple silicon and Intel) on a Mac and runs the tests.
 # Needs the Xcode command line tools, CMake and Ninja. The first run compiles a static Qt.
 set -eu
 cd "$(dirname "$0")/.."
@@ -35,6 +35,15 @@ for arch in x86_64 arm64; do
 done
 
 mkdir -p dist
-rm -f dist/ProjectPortable-macos-universal.zip
-ditto -c -k --keepParent "$APP" dist/ProjectPortable-macos-universal.zip
-ls -lh dist/ProjectPortable-macos-universal.zip
+DMG=dist/ProjectPortable-macos-universal.dmg
+STAGE=$(mktemp -d "$BUILD/dmg.XXXXXX") # what the disk image shows: the application, to be dragged onto the folder
+ditto "$APP" "$STAGE/ProjectPortable.app"
+ln -s /Applications "$STAGE/Applications"
+for attempt in 1 2 3 4 5; do # now and then macOS is still scanning the new files: "Resource busy"
+    hdiutil create -volname ProjectPortable -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" && break
+    [ $attempt -lt 5 ] || exit 1
+    sleep 5
+done
+rm -rf "${STAGE:?}"
+hdiutil verify -quiet "$DMG"
+ls -lh "$DMG"
