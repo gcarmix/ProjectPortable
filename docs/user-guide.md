@@ -1,6 +1,6 @@
 # ProjectPortable user guide
 
-Preferences are kept in `ProjectPortable.ini` next to the program when that folder is writable.
+Preferences are kept in `ProjectPortable.ini` next to the program when that folder is writable. On macOS, a program in an *Applications* folder keeps them in `~/Library/Preferences/ProjectPortable` instead.
 [`examples/new-office.prjp`](../examples/new-office.prjp) is a project to try things with.
 
 ## Views

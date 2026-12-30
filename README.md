@@ -35,9 +35,11 @@
    |---|---|
    | Windows 10/11, 64 bit | `ProjectPortable-windows-x64.exe` |
    | Linux x86-64 (Ubuntu 22.04, Debian 12, Fedora 36 or later) | `ProjectPortable-linux-x86_64` |
-   | macOS | no download yet: [build from source](#build-from-source) (not tested) |
+   | macOS 10.15 or later, Intel and Apple silicon | `ProjectPortable-macos-universal.zip` |
 
-2. Start it. On Linux, make it executable first: `chmod +x ProjectPortable-linux-x86_64`.
+2. Start it.
+   - **Linux:** make it executable first: `chmod +x ProjectPortable-linux-x86_64`.
+   - **macOS:** unzip it and move the application where you like. It is not notarized by Apple, so macOS blocks it the first time: try to open it once, then choose *Open Anyway* in *System Settings → Privacy & Security*. Up to macOS 14 you can instead right-click it and choose *Open*.
 3. Open [`examples/new-office.prjp`](examples/new-office.prjp) to look around, or type your first task in the empty row of the grid.
 
 A few things worth knowing:
@@ -74,14 +76,20 @@ To make the portable single-file executables in `dist/`, you only need Docker. T
 packaging/build.sh              # both systems, or add: linux / windows
 ```
 
-For a single-file macOS build, use a static Qt: `<qt>/bin/qt-cmake -S . -B build && cmake --build build`.
+The macOS application is built on a Mac with the Xcode command line tools, CMake and Ninja:
+
+```sh
+packaging/build-macos.sh
+```
+
+It uses Qt 6.4.3, the last version that supports macOS 10.15. [GitHub Actions](../../actions/workflows/macos.yml) runs the same script, tests the result on Intel and Apple silicon, and keeps the application as a download of each run.
 
 | Folder | Content |
 |---|---|
 | `src/core` | model, scheduler, merging and file formats, without any GUI |
 | `src/ui` | the Qt Widgets interface |
 | `tests` | tests of the core and of the interface |
-| `packaging` | Docker builds of the portable executables |
+| `packaging` | builds of the portable executables |
 | `docs` | [user guide](docs/user-guide.md) and [original requirements](docs/requirements.md) |
 
 ## Contributing

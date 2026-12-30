@@ -26,16 +26,18 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: /Users/runner/qt-cache
-          key: qt-macos-${{ hashFiles('packaging/build-macos.sh') }}
+          key: qt-macos-${{ hashFiles('packaging/build-macos-qt.sh') }}
       - run: command -v ninja || brew install ninja
-      - name: Build and test
-        run: packaging/build-macos.sh
+      - name: Static Qt
+        run: packaging/build-macos-qt.sh
       - name: Keep the static Qt for the next run
-        if: always() && steps.qt.outputs.cache-hit != 'true' && hashFiles('build-macos/CMakeCache.txt') != ''
+        if: steps.qt.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: /Users/runner/qt-cache
-          key: qt-macos-${{ hashFiles('packaging/build-macos.sh') }}
+          key: qt-macos-${{ hashFiles('packaging/build-macos-qt.sh') }}
+      - name: Build and test
+        run: packaging/build-macos.sh
       - run: tar cf tests.tar build-macos/pp_tests build-macos/pp_uitests
       - uses: actions/upload-artifact@v7
         with:
