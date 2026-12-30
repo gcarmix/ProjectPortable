@@ -41,8 +41,8 @@ jobs:
       - run: tar cf tests.tar build-macos/pp_tests build-macos/pp_uitests
       - uses: actions/upload-artifact@v7
         with:
-          name: ProjectPortable-macos-universal
           path: dist/ProjectPortable-macos-universal.dmg
+          archive: false # offered as it is, not inside a zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: ProjectPortable-macos-universal
+          name: ProjectPortable-macos-universal.dmg
           path: download
       - uses: actions/download-artifact@v8
         with:
