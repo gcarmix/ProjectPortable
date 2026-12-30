@@ -1,6 +1,6 @@
 # ProjectPortable
 
-**A free, portable alternative to Microsoft Project.** One executable, nothing to install, and project files that several people can edit at the same time from a shared folder.
+**A free, portable alternative to Microsoft Project for Windows, macOS and Linux.** One file, nothing to install, and project files that several people can edit at the same time from a shared folder.
 
 ![Gantt chart of the example project](docs/images/gantt.png)
 
@@ -8,6 +8,7 @@
 
 ## Features
 
+- **Windows, macOS and Linux**: the same program and the same project files everywhere.
 - **Clear interface**: a tabbed toolbar, a task grid and a Gantt chart you can edit with the mouse.
 - **Full scheduling**: all four link types with delays, constraints, deadlines, milestones, critical path, manual or automatic tasks.
 - **WBS editor**: build and rearrange the work breakdown structure as a diagram.
@@ -70,19 +71,19 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-To make the portable single-file executables in `dist/`, you only need Docker. The first run compiles a static Qt and takes a while.
+To make the portable Windows and Linux executables in `dist/`, you only need Docker. The first run compiles a static Qt and takes a while.
 
 ```sh
-packaging/build.sh              # both systems, or add: linux / windows
+packaging/build.sh              # both, or add: linux / windows
 ```
 
-The macOS application is built on a Mac with the Xcode command line tools, CMake and Ninja:
+The macOS disk image is built on a Mac with the Xcode command line tools, CMake and Ninja:
 
 ```sh
 packaging/build-macos.sh
 ```
 
-It uses Qt 6.4.3, the last version that supports macOS 10.15. [GitHub Actions](../../actions/workflows/macos.yml) runs the same script, tests the result on Intel and Apple silicon, and keeps the application as a download of each run.
+It uses Qt 6.4.3, the last version that supports macOS 10.15. [GitHub Actions](../../actions/workflows/macos.yml) runs the same script, tests the result on Intel and Apple silicon, and keeps the disk image as a download of each run.
 
 | Folder | Content |
 |---|---|
