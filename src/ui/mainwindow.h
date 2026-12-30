@@ -39,6 +39,7 @@ public:
     MainWindow();
     ~MainWindow() override;
     bool openFile(const QString &path);
+    void openRequested(const QString &path); // from the desktop: asks before leaving a modified project
     void showView(int v);
     Document *document() { return &m_doc; }
 

@@ -1,0 +1,96 @@
+name: macOS
+
+on:
+  push:
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      PP_MACOS_CACHE: /Users/runner/qt-cache
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore the static Qt
+        id: qt
+        uses: actions/cache/restore@v6
+        with:
+          path: /Users/runner/qt-cache
+          key: qt-macos-${{ hashFiles('packaging/build-macos.sh') }}
+      - run: command -v ninja || brew install ninja
+      - name: Build and test
+        run: packaging/build-macos.sh
+      - name: Keep the static Qt for the next run
+        if: always() && steps.qt.outputs.cache-hit != 'true' && hashFiles('build-macos/CMakeCache.txt') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: /Users/runner/qt-cache
+          key: qt-macos-${{ hashFiles('packaging/build-macos.sh') }}
+      - run: tar cf tests.tar build-macos/pp_tests build-macos/pp_uitests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ProjectPortable-macos-universal
+          path: dist/ProjectPortable-macos-universal.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tests
+          path: tests.tar
+          retention-days: 3
+
+  # The same program on both processors and on the newest system. GitHub offers nothing older than macOS 15.
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ProjectPortable-macos-universal
+          path: download
+      - uses: actions/download-artifact@v8
+        with:
+          name: tests
+          path: download
+      - name: Tests
+        run: |
+          sw_vers; uname -m
+          tar xf download/tests.tar
+          build-macos/pp_tests
+          QT_QPA_PLATFORM=offscreen build-macos/pp_uitests
+      - name: Open a project like the Finder does
+        run: |
+          ditto -x -k download/ProjectPortable-macos-universal.zip try
+          codesign --verify --strict try/ProjectPortable.app
+          open -a "$PWD/try/ProjectPortable.app" "$PWD/examples/new-office.prjp"
+          sleep 15
+          pgrep -lx ProjectPortable
+          screencapture -x screen.png
+          osascript -e 'tell application "ProjectPortable" to quit' || true
+          sleep 5
+          if pgrep -x ProjectPortable; then echo "still running after quit"; exit 1; fi
+          # settings and recent files: next to the application, which must stay intact
+          cat try/ProjectPortable.ini
+          grep -q new-office.prjp try/ProjectPortable.ini
+          codesign --verify --strict try/ProjectPortable.app
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-${{ matrix.os }}
+          path: screen.png
+          retention-days: 7

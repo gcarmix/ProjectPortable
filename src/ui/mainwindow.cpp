@@ -81,6 +81,11 @@ void Tiles::paintEvent(QPaintEvent *)
 static std::unique_ptr<QSettings> openSettings()
 {
     QString dir = QCoreApplication::applicationDirPath();
+#ifdef Q_OS_MACOS
+    // Next to the application, never inside: that would break its signature. "Applications" is no place for settings.
+    if (dir.endsWith(QLatin1String(".app/Contents/MacOS"))) dir = QDir::cleanPath(dir + "/../../..");
+    if (dir.endsWith(QLatin1String("/Applications"))) dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+#endif
     if (!QFileInfo(dir).isWritable()) dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     QDir().mkpath(dir);
     return std::make_unique<QSettings>(dir + "/ProjectPortable.ini", QSettings::IniFormat);
@@ -906,7 +911,12 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *e)
 void MainWindow::dropEvent(QDropEvent *e)
 {
     const QString f = e->mimeData()->urls().first().toLocalFile();
-    if (confirmDiscard()) openFile(f);
+    openRequested(f);
+}
+
+void MainWindow::openRequested(const QString &path)
+{
+    if (!QApplication::activeModalWidget() && confirmDiscard()) openFile(path);
 }
 
 // ---------------------------------------------------------------- task commands

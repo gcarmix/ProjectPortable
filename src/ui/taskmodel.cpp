@@ -32,7 +32,7 @@ void TaskModel::rebuild()
     const int n = tasks.size();
     m_ids.clear();
     m_parents.clear();
-    m_children.assign(n + 1, {});
+    m_children = QVector<QVector<int>>(n + 1);
     m_parentRow.fill(-1, n);
     m_rowInParent.fill(0, n);
     QHash<QString, int> idx;
