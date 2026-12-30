@@ -5,6 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 MINIMUM=10.15
 ARCHS="x86_64;arm64"
+packaging/build-macos-qt.sh # on its own first: a pipe would hide its output and its errors
 PREFIX=$(packaging/build-macos-qt.sh | tail -n 1)
 
 BUILD=build-macos

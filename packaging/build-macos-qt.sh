@@ -18,6 +18,8 @@ if [ ! -x "$PREFIX/bin/qt-cmake" ]; then
     # With a recent Xcode this header finds <memory_resource>, may not use it before macOS 14 and forgets its alternative.
     perl -pi -e 'print "#include <qset.h>\n" if /^#if __has_include\(<memory_resource>\)/' \
         "$WORK/$NAME/src/corelib/tools/qduplicatetracker_p.h"
+    # libpng takes a recent SDK for classic Mac OS and wants its <fp.h>: use <math.h> as everywhere else.
+    perl -pi -e 's/^#\s*include <fp\.h>/#include <math.h>/' "$WORK/$NAME/src/3rdparty/libpng/pngpriv.h"
     mkdir "$WORK/build"
     (
         cd "$WORK/build"

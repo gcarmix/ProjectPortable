@@ -2507,8 +2507,8 @@ macOS: Qt 6.4.3
 ===============
 The macOS application uses this older version because it is the last one that runs on macOS 10.15.
 Copyright (C) The Qt Company Ltd. and other contributors.
-Used under the GNU Lesser General Public License version 3, linked statically. The only change is one added #include line,
-made by packaging/build-macos-qt.sh.
+Used under the GNU Lesser General Public License version 3, linked statically. The only changes are two #include lines, made by
+packaging/build-macos-qt.sh.
 Source code: https://download.qt.io/archive/qt/6.4/6.4.3/submodules/qtbase-everywhere-src-6.4.3.tar.xz
 To use another version of Qt, change it in packaging/build-macos-qt.sh of the ProjectPortable source code and run
 packaging/build-macos.sh.
